@@ -365,7 +365,7 @@ class VibesharingClient {
     });
   }
 
-  async updatePrototype(prototypeId: string, updates: { name?: string; description?: string; external_url?: string }) {
+  async updatePrototype(prototypeId: string, updates: { name?: string; description?: string; external_url?: string; collection_id?: string | null }) {
     return this.request(`/api/prototypes/${prototypeId}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
@@ -2007,7 +2007,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: "update_prototype",
         description:
-          "Update a prototype's metadata (name, description, external URL). Use this to rename prototypes, update descriptions, or fix URLs. Does NOT create a new entry — modifies the existing one in place.",
+          "Update a prototype's metadata (name, description, external URL) or move it into a collection. Use this to rename prototypes, update descriptions, fix URLs, or file a prototype under a different collection (collection_id). Moving detaches the prototype from its current project and carries its versions with it. Does NOT create a new entry — modifies the existing one in place.",
         inputSchema: {
           type: "object",
           properties: {
@@ -2026,6 +2026,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             external_url: {
               type: "string",
               description: "New external URL",
+            },
+            collection_id: {
+              type: "string",
+              description: "Move the prototype into this collection (ID from list_collections). Pass an empty string to remove it from any collection.",
             },
           },
           required: ["prototype_id"],
@@ -4297,21 +4301,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           name: updateName,
           description: updateDesc,
           external_url: updateUrl,
+          collection_id: updateCollection,
         } = args as {
           prototype_id: string;
           name?: string;
           description?: string;
           external_url?: string;
+          collection_id?: string;
         };
 
-        const updates: Record<string, string> = {};
+        const updates: { name?: string; description?: string; external_url?: string; collection_id?: string | null } = {};
+        if (updateCollection !== undefined) updates.collection_id = updateCollection || null;
         if (updateName) updates.name = updateName;
         if (updateDesc !== undefined) updates.description = updateDesc;
         if (updateUrl !== undefined) updates.external_url = updateUrl;
 
         if (Object.keys(updates).length === 0) {
           return {
-            content: [{ type: "text", text: "Error: Provide at least one field to update (name, description, or external_url)." }],
+            content: [{ type: "text", text: "Error: Provide at least one field to update (name, description, external_url, or collection_id)." }],
             isError: true,
           };
         }
