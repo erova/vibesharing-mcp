@@ -3017,6 +3017,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
         const postDeployNotes: string[] = [];
         if (contextSynced) postDeployNotes.push("Context synced from CLAUDE.md.");
+        if (deployResult.sdkWarning) postDeployNotes.push(`⚠️ ${deployResult.sdkWarning}`);
         else {
           try {
             const existing = await client.getPrototypeContext(deployProtoId);
